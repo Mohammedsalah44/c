@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام البحث عن الطلاب - BMS174</title>
+    <style>
+        :root {
+            --primary-gold: #FFD700;
+            --primary-dark: #333333;
+            --text-bold: #000000;
+            --bg-box: #f9f9f9;
+            --shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            /* خلفية تدرج ذهبي × أبيض مائل 45 درجة ومتحرك */
+            background: linear-gradient(45deg, #ffffff, #FFD700, #ffffff);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-bold);
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Header & Author */
+        .author {
+            font-size: 1.5rem; /* Medium size */
+            font-weight: 900; /* Extra Bold */
+            color: #000; /* Dark */
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .course-info {
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 20px;
+        }
+
+        .course-title, .course-code, .exam-date {
+            font-size: 1.2rem;
+            font-weight: 800; /* Bold */
+            color: #222;
+            margin: 5px 0;
+        }
+
+        .exam-date span {
+            color: #555;
+            font-weight: 600;
+        }
+
+        /* Search Section */
+        .search-section {
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        #searchInput {
+            width: 100%;
+            max-width: 600px;
+            padding: 15px 25px;
+            font-size: 1.1rem;
+            font-weight: 700; /* Bold */
+            color: #000;
+            background-color: #fff;
+            border: 2px solid #ddd;
+            border-radius: 50px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            text-align: center;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        #searchInput:focus {
+            border-color: var(--primary-gold);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+        }
+
+        /* Total Count */
+        #totalCountContainer {
+            margin-top: 15px;
+            font-size: 1rem;
+            font-weight: 700; /* Clear bold */
+            color: #222;
+            transition: opacity 0.3s ease;
+        }
+
+        /* Results Area */
+        #resultArea {
+            display: none; /* Hidden by default */
+            margin-top: 30px;
+        }
+
+        .result-card {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .info-box {
+            background: #fff;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            border-left: 5px solid var(--primary-gold);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .info-label {
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .info-value {
+            font-size: 1.1rem;
+            font-weight: 900; /* Extra Bold */
+            color: #000;
+            text-align: left; /* LTR for English names/IDs */
+            direction: ltr;
+        }
+        
+        .info-value.ar-text {
+            direction: rtl;
+            text-align: right;
+        }
+
+        /* Legend */
+        .legend-box {
+            margin-top: 40px;
+            padding: 20px;
+            background: #fff8e1; /* Light yellow bg */
+            border-radius: 10px;
+            border: 1px dashed var(--primary-gold);
+            display: none; /* Hidden until needed */
+        }
+
+        .legend-title {
+            font-weight: 800;
+            margin-bottom: 10px;
+            display: block;
+            color: #333;
+        }
+
+        .legend-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .legend-item {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #444;
+        }
+
+        /* Animation Keyframes */
+        @keyframes slideUpFade {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 40px;
+            font-size: 0.8rem;
+            color: #777;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+                width: 95%;
+            }
+            
+            .info-box {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+            
+            .info-value {
+                width: 100%;
+                text-align: right;
+                direction: rtl;
+            }
+            
+            .info-value.id-val {
+                text-align: left;
+                direction: ltr;
+            }
+
+            .author {
+                font-size: 1.2rem;
+            }
+            
+            .course-title, .course-code, .exam-date {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- المؤلف -->
+        <div class="author">By Mohamed Salah</div>
+
+        <!-- بيانات المادة -->
+        <div class="course-info">
+            <div class="course-title">Microbiology (for Nursing) - (Online)</div>
+            <div class="course-code">Course Code: BMS174</div>
+            <div class="exam-date">Date: 2026-01-12 <span>(الاثنين)</span></div>
+        </div>
+
+        <!-- البحث -->
+        <div class="search-section">
+            <input type="text" id="searchInput" placeholder="اكتب رقم ID أو الاسم الكامل..." autocomplete="off">
+            <div id="totalCountContainer">إجمالي عدد الطلاب: <span id="totalCount">0</span></div>
+        </div>
+
+        <!-- النتائج -->
+        <div id="resultArea">
+            <!-- سيتم حقن البيانات هنا عبر JavaScript -->
+        </div>
+
+        <!-- التوضيح (Legend) -->
+        <div id="legendArea" class="legend-box">
+            <span class="legend-title">توضيح أسماء القاعات القديمة:</span>
+            <div class="legend-grid">
+                <div class="legend-item">A → L3</div>
+                <div class="legend-item">B → L4</div>
+                <div class="legend-item">C → L2</div>
+                <div class="legend-item">D → L1A</div>
+                <div class="legend-item">E → L1B</div>
+            </div>
+        </div>
+
+        <div class="footer">
+            &copy; 2025 King Salman International University - Nursing Dept.
+        </div>
+    </div>
+
+    <script id="raw-data" type="text/plain">
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Signature Statement Of Students Attending Exams
+2025/2026-Fall
+Course Title Microbiology (for Nursing) - (Online)
+Faculty Nursing Course Code BMS174
+Exam Building TUR Library Exam Facility L1a
+Exam Time 09:30 AM to 10:30 AM Exam Date 2026-01-12
+ID - Sit. Nr. Name Signature
+1 223100913 1 Mohamed Yasser Yasser Elsayed Mohamed
+2 223100920 2 Nour Saeed Sayed Ali Salem
+3 223100960 3 Ahmed Zaki Rady Abo Alala
+4 223101009 4 Hamdy Abd Elwahed Elwahed Mohamed Elateky
+5 223101032 5 Karim Mohamed Tolba Lotfi Ahmed
+6 223101037 6 Mahmoud Abdelrahman Abdelrahman Elhalaby Ahmed
+7 223101197 7 Muhammad Hamdoun Al Karim Ali
+8 223101199 8 Mariam Soliman Mohamed Mossa Salem
+9 223101439 9 Ward Mohamed Mohamed Gaber Elsaydalany
+10 224101059 10 Ramadan Elsayed Ramadan Saad Mohammed
+11 224101062 11 Abdulrahman Waheed Ramadan Yousef Al , Terras
+12 224101069 12 Mohamed Gomaa Elsaid Abdulaziz Al-Jaljmouni
+13 224101074 13 Youssef Mahmoud Abdelrahim Mahmoud Ouda
+14 224101075 14 Ziad Osama Mahmoud Ibrahim Abdul Samad
+15 224101086 15 Ibrahim Osama Ibrahim Khairallah
+16 224101105 16 Ahmad Essam Awad Muhammad Al Said
+17 224101123 17 Mohamed Said Mahmoud Khatab
+18 224101186 18 Mohamed Yasser Hamed Aid
+19 224101194 19 Fares Abdelghafar Fares Abdelghafar
+20 224101200 20 Malak Hamdy Mohamed Mohamed Hassan Ellabany
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+1 of 4
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L1a - 2026-01-12 - 09:30 AM to 10:30 AM
+21 224101208 21 Sameh Hamed Rabia Abdeldaiem Elakary
+22 224101270 22 Hanan Mohamed Elsayed Elsayed Gaber Abo Amo
+23 224101272 23 Mai Mohamed Farouk Ebrahim Eldeyasty
+24 224101274 24 Abdelrhman Said Soliman Khater
+25 224101285 25 Abdul Rahman Jumah Ibrahim Atiya Hamada
+26 224101297 26 Ahmed Eid Elsaid Mahmoud Hessin
+27 224101301 27 Mohamed Ali Mohamed Radwan
+28 224101304 28 Mohamed Islam Al-Shahat Sayed Gaballah Shoman
+29 224101308 29 Mohamed Mahmoud Mohamed Mohamed Youssef Zaiter
+30 224101309 30 Mohamed Ismail Ismail Ebrahim Ashour
+31 224101313 31 Ahmad Mohsen Abdul Rahman Yusuf Basal
+32 224101318 32 Mahmoud Sobhy Abdelkhalek Abdallah
+33 224101326 33 Motaz Mashhour Mohamed Ali Yasen
+34 224101344 34 Haneen Mostafa Said Zidan
+35 224101352 35 Abdullah Said Fekry Dimas
+36 224101382 36 Asmaa Adli Soliman Mostafa
+37 224101394 37 Taher Shaban Ibrahem Soliman
+38 224101396 38 Ahmed Samy Ibrahim Zakria
+39 224101398 39 Khaled Ahmed Shaqrani Abdelall
+40 224101405 40 Ziad Abdelqader Mohamed Abdelqader
+41 224101410 41 Eslam Ahmed Mostafa Mohamed
+42 224101437 42 Youssef Raaed Mahmoued Ahmed
+43 224101460 43 Mahmoud Hussein Salah Hussein
+44 224101465 44 Mohamed Samir Abd Elhakym Labib Abd Elnaby
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+2 of 4
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L1a - 2026-01-12 - 09:30 AM to 10:30 AM
+45 224101469 45 Mohamed Mostafa Abd Elnaby Libo
+46 224101472 46 Mohamed Khamis El Sayed Mohamed
+47 224101475 47 Shorouk Ismail Mohamed Gazer
+48 224101476 48 Karim Sayed Khalil Ibrahim
+49 225101201 49 Ibrahim Mahmoud Basyouny Mahmoud
+50 225101202 50 Ahmed Ibrahim Ali Ibrahim
+51 225101203 51 Ahmed Ebrahim Rabea Alsayed Sabah
+52 225101204 52 Ahmed Anwar Mohammed Abd Elhalim
+53 225101205 53 Ahmed Hafiz Saber Elsayed
+54 225101206 54 Ahmed Saad Taha Silman
+55 225101207 55 Ahmed Said Abdulaziz Mansour
+56 225101208 56 Ahmed Sobhy Elmonsif Hamed Yousief
+57 225101209 57 Ahmed Abed Abdwlhafeez Eissa
+58 225101210 58 Ahmed Adel Ahmed Ebrahim
+59 225101212 59 Ahmed Abdelhamid Ahmed Abdelhamid Mohamed El-Sayed
+60 225101213 60 Ahmed Abdelrahman Emam
+61 225101214 61 Ahmed Abdelaziem Ahmed
+62 225101215 62 Ahmed Ali Rizk Ali
+63 225101216 63 Ahmed Eid Salah
+64 225101217 64 Ahmed Magdy Ahmed Abaas
+65 225101218 65 Ahmed Mohamed Aboelhassan
+66 225101219 66 Ahmed Mohamed Ahmed Mohamed El-Saheity
+67 225101221 67 Ahmed Mohamed Elhamoly Sultan
+68 225101222 68 Ahmed Mohammed Shaban Salama
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+3 of 4
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L1a - 2026-01-12 - 09:30 AM to 10:30 AM
+69 225101223 69 Ahmed Mohamed Abdelkhaleq Mohamed
+70 225101224 70 Ahmed Mohammed Mohammed
+Examination Committee Stats & Observers
+Number of Students Attending Number of Absent Students
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+4 of 4
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Signature Statement Of Students Attending Exams
+2025/2026-Fall
+Course Title Microbiology (for Nursing) - (Online)
+Faculty Nursing Course Code BMS174
+Exam Building TUR Library Exam Facility L1b
+Exam Time 09:30 AM to 10:30 AM Exam Date 2026-01-12
+ID - Sit. Nr. Name Signature
+1 225101225 71 Ahmed Mohamed Mohamed Abdel Rahman
+2 225101226 72 Ahmed Mahmoud Saeed
+3 225101227 73 Ahmed Mossad Mohamed Saad
+4 225101228 74 Ahmed Mostafa Ali Mostafa
+5 225101229 75 Ahmed Hany Salmy Dakhlallah Selim
+6 225101230 76 Arwa Kamal Ali Abdelfadil
+7 225101231 77 Osama Ahmed Salama Sayed Ahmed Ganana
+8 225101232 78 Osama Mohamed Elsayed Saad Hsanin
+9 225101233 79 Esraa Ahmed Mostafa Mohamed
+10 225101234 80 Esraa Ramadan Mohamed Fathallah El-Sorady
+11 225101235 81 Esraa Saeed Bassiouny Abdelrazek Soliman
+12 225101236 82 Esraa Saied Othman Ahmed
+13 225101237 83 Esra Mohamed Saad
+14 225101238 84 Asmaa Hamdy Mohamed Ebrahim Elashmawy
+15 225101239 85 Asmer Reda Faisal Younes Rageh
+16 225101240 86 Afnan Eid Mahmoud Nemr
+17 225101241 87 Alaa Mohamed Nady Zaky
+18 225101242 88 Alaa Mohamed Mohamed Salim
+19 225101243 89 Amal Ahmed Ali Abo Khalifa
+20 225101244 90 Amaal Saied Mohammed
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+1 of 2
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L1b - 2026-01-12 - 09:30 AM to 10:30 AM
+21 225101245 91 Amal Mahmoud Mohamed Abdelmegid Khalil Mohamed
+22 225101246 92 Omnia Mohamed Ahmed Eldesoky
+23 225101247 93 Amir Elsayed Mahrous Abdo Gado
+24 225101248 94 Amira Mohamed Mohamed Abdul Azim
+25 225101249 95 Amina Mohamed Taha Elnaggar
+26 225101250 96 Engi Elsaid Ahmed Mohamed
+27 225101251 97 Anass Abdmoenem Mohamed Abdo
+28 225101252 98 Anas Essam Hassan
+29 225101253 99 Anaam Mokhtar Ahmed Mokhtar Alaam
+30 225101254 100 Eyad Magdy Elsaid Mohamed
+31 225101255 101 Aya Ahmed Mostafa Mohmoud
+32 225101256 102 Eman Osama Hassan
+33 225101257 103 Eman Elsaid Shaban Khalil
+34 225101258 104 Eman Elsayed Mohamed Elsayed
+35 225101259 105 Eman Adel Ahmed Alsayed
+36 225101260 106 Eman Abd Elnasser Abdelhamid Soliman
+37 225101261 107 Eman Emad Rabea Ahmed Elkholeay
+38 225101262 108 Eman Momen Ebrahim
+39 225101263 109 Eman Niazy Nman Abd Elbaset
+40 225101264 110 Eman Hisham Elsayed Hassan
+Examination Committee Stats & Observers
+Number of Students Attending Number of Absent Students
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+2 of 2
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Signature Statement Of Students Attending Exams
+2025/2026-Fall
+Course Title Microbiology (for Nursing) - (Online)
+Faculty Nursing Course Code BMS174
+Exam Building TUR Library Exam Facility L2
+Exam Time 09:30 AM to 10:30 AM Exam Date 2026-01-12
+ID - Sit. Nr. Name Signature
+1 225101265 111 Enal Samir Ahmed Ali Noureldin
+2 225101266 112 Aya Samy Mostafa
+3 225101267 113 Aya Farhat Mohamed Abd Elmawla
+4 225101268 114 Ahlam Abdelhaseb Mohamed Ali
+5 225101269 115 Ahmed Ibrahim Abdelnabi Ibrahim
+6 225101270 116 Ahmed Elsayed Rezk Abozead
+7 225101271 117 Ahmed Mohamed Salah Salem
+8 225101272 118 Adham Said Fawzy Abdella
+9 225101273 119 Alaa Mohamed Elslawi
+10 225101274 120 Alaa Mohamed Amin Ebrahim
+11 225101275 121 Alaa Mohamed Khalel Ali
+12 225101276 122 Amira Abdelaziz Aboubakr
+13 225101277 123 Ayat Abd Elrazk Ahmed Mohamed Sallam
+14 225101278 124 Aya Elsayed Ahmed Aboraya
+15 225101279 125 Batool Mohammed Tawfeek Sanad
+16 225101280 126 Basmala Khalid Ibrahim Attia
+17 225101281 127 Basmala Ahmed Abdelmwly Elhndawy
+18 225101282 128 Basmala Khaled Mahmoud
+19 225101283 129 Bassmala Sherief Abdelhady Hassan
+20 225101284 130 Basmala Awad Abd Elwahed Elsawy
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+1 of 3
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L2 - 2026-01-12 - 09:30 AM to 10:30 AM
+21 225101285 131 Basmala Fouda Mohamed Abdelrazek Mohamed
+22 225101286 132 Basmala Mohamed Abdelsamie
+23 225101287 133 Basmala Mohamed Mohamed Khalil
+24 225101288 134 Bassant Ahmed Mohamed Ezzelregal
+25 225101289 135 Bassant Reda Mohamed Elsaid Hasan
+26 225101290 136 Basant Mohamed Mohamed Nada
+27 225101291 137 Belal Bayomi Bayomi Zakria
+28 225101292 138 Belal Hamouda Farag
+29 225101293 139 Belal Mohamed Ibrahim
+30 225101295 140 Tabark Salah Mostafa Ahmady
+31 225101296 141 Tasneem Ahmed Ebrahem
+32 225101298 142 Gamal Mostafa Gamalelden Shamselden
+33 225101299 143 Jana Ibrahim Abdelaal Meselhy
+34 225101300 144 Jana Tarek Ahmed Mohamed Abo Mousa
+35 225101301 145 George Hanna Gabriel Eskandar
+36 225101302 146 Habiba Mohamed Mahmoud Mohamed
+37 225101303 147 Habiba Ahmed Amin Waly
+38 225101304 148 Habeba Osama Elsayed Mohamed
+39 225101305 149 Habiba Mohamed Saeed Mohamed
+40 225101306 150 Habiba Mohamed Abdelkareem Mohamed
+41 225101307 151 Habiba Mohamed Nagep
+42 225101308 152 Habiba Wagdey Fathey Mohamed
+43 225101309 153 Hossam Ahmed Abutalob Issa
+44 225101310 154 Hosam Eldin Kenawy Qotp
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+2 of 3
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L2 - 2026-01-12 - 09:30 AM to 10:30 AM
+45 225101311 155 Hossam Ali Abdelrahman Salama
+46 225101312 156 Haffsa Emad Aldeen Abd Alhay Ghanem
+47 225101313 157 Hamdino Said Ibrahim Mohamed
+48 225101314 158 Haneen Ahmed Elsaed
+49 225101315 159 Kholoud Khaled Riad Saad Rezk
+50 225101316 160 Khlood Maged Mohamed Elbaba
+51 225101317 161 Khloud Hany Mohamed Elsayed Mashal
+52 225101318 162 Khairy Mostafa Khairy Gouda
+Examination Committee Stats & Observers
+Number of Students Attending Number of Absent Students
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+3 of 3
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Signature Statement Of Students Attending Exams
+2025/2026-Fall
+Course Title Microbiology (for Nursing) - (Online)
+Faculty Nursing Course Code BMS174
+Exam Building TUR Library Exam Facility L3
+Exam Time 09:30 AM to 10:30 AM Exam Date 2026-01-12
+ID - Sit. Nr. Name Signature
+1 225101319 163 Donia Mostafa Atef Mohamed
+2 225101320 164 Donia Hany Ebrahim Elfalala
+3 225101321 165 Rehab Mohamed Mohamed Abd Elwarith
+4 225101322 166 Rahma Elsaid Ahmed Mohammed
+5 225101323 167 Rahma Ahmed Mohamed Ahmed Sayed
+6 225101324 168 Rahma Ehab Mohamed
+7 225101325 169 Rahma Gamal Zaki Ahmed
+8 225101326 170 Rahma Saeid Mohamed Khedr
+9 225101327 171 Rahma Shawki Rizk Mohamed Fares
+10 225101328 172 Rahma Lamy Ebrahim Hafez
+11 225101329 173 Rahma Mohamed Omar Nasr
+12 225101330 174 Rahma Mohamed Nasr Mohamed
+13 225101331 175 Rofida Eid Ahmed Kamel
+14 225101332 176 Rana Sameh Mohamed Elsayed
+15 225101333 177 Rawan Ahmed Mohamed Mohamed Shehata
+16 225101334 178 Rawan Khaled Abd Elsatar Melegy
+17 225101335 179 Rawan Tarek Eid Abdelmagid Elsayed
+18 225101336 180 Romany Adel Saeid
+19 225101337 181 Romany Samell Saleep Ayad
+20 225101338 182 Roaa Hussein Ibrahim Mohamed Abdelrahman
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+1 of 3
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L3 - 2026-01-12 - 09:30 AM to 10:30 AM
+21 225101341 183 Zyad Osama Gomaa Amer
+22 225101342 184 Zyad Saleh Abu Alfath Farag Tayel
+23 225101343 185 Zyad Tarek Abd Elraouf Sarhan
+24 225101344 186 Zyad Alaa Shaban
+25 225101345 187 Ziad Mohamed El Batawesy Atta
+26 225101346 188 Ziad Nour Ali Atata
+27 225101347 189 Sara Samir Ahmed Abdelkadir
+28 225101348 190 Sarah Abdelqader Mohamed Abdelqader Yousof
+29 225101349 191 Sara Mohamed Elazazy Abdo
+30 225101352 192 Saad Ebrahim Shawky Elsawy
+31 225101353 193 Salma Asim Abdelfattah Yahya
+32 225101355 194 Salma Mohamed Mabrouk Abdelwahab
+33 225101356 195 Salma Ashraf Kamel
+34 225101357 196 Salma Wesam Mohamed
+35 225101358 197 Salwa Ramdan Said Abd Elsadek
+36 225101359 198 Sama Reda Amin Mouhamed
+37 225101360 199 Sama Samir Abdelazem Tolba
+38 225101361 200 Samah Mohamed Elsaeid Elbarady
+39 225101362 201 Samer Mohamed Samer Aboshahb
+40 225101363 202 Siham Raafat Al-Morsi
+41 225101364 203 Sohaila Elsayed Yousef
+42 225101365 204 Soma Abd Elnaser Abd Elfadil Hassan Soliman
+43 225101366 205 Sohanda Hamed Abdelfatah Bahnasi
+44 225101367 206 Saif Ahmed Mostafa Lashen Ewada
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+2 of 3
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L3 - 2026-01-12 - 09:30 AM to 10:30 AM
+45 225101368 207 Saif Abd Elhamid Tantawy
+46 225101369 208 Shorouk Ashraf Elsayed Abdelmaksoud
+47 225101370 209 Shrouk Abd Elmajeed Hussein Muhammad
+48 225101371 210 Shorouk Yasser Abdelnaby El-Sayed Atia
+49 225101372 211 Shiref Mohamed Elsayed
+50 225101373 212 Shehab Essam Abdel Meneam Abdallah Madkor
+51 225101374 213 Shahd Osama Abdelhalim Ramadan Eid
+52 225101375 214 Shahd Abdelmoneem Heshmat
+53 225101376 215 Shahd Ali Mohamed Ahmed
+54 225101377 216 Shahd Omer Gomaa Mohamed
+Examination Committee Stats & Observers
+Number of Students Attending Number of Absent Students
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+3 of 3
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Signature Statement Of Students Attending Exams
+2025/2026-Fall
+Course Title Microbiology (for Nursing) - (Online)
+Faculty Nursing Course Code BMS174
+Exam Building TUR Library Exam Facility L4
+Exam Time 09:30 AM to 10:30 AM Exam Date 2026-01-12
+ID - Sit. Nr. Name Signature
+1 225101378 217 Shahd Mohamed Ahmed Ali Albayomi
+2 225101379 218 Shaimaa Hegazy Rizk
+3 225101380 219 Shimaa Saeed Kotb Hassan
+4 225101381 220 Sabreen Elsayed Farouk
+5 225101382 221 Doha Mahmoud Abdelrahman
+6 225101383 222 Doha Wafy Abdelmonem Rizk Elsalsely
+7 225101384 223 Taha Mahmoud Galal Abdelmonem Eisa
+8 225101385 224 Asem Ahmed Mamdoh Ahmed
+9 225101386 225 Assem Abdelhamid Mohamed Saad Gemaie
+10 225101387 226 Aisha Gamal Elsayed
+11 225101388 227 Abdelrhman Abdelwahed Mahfouz Shanb
+12 225101389 228 Abdelrhman Hani Elshabrawy Mohamed
+13 225101390 229 Abdelwahab Ebrahim Abdelwahab Ahmed
+14 225101391 230 Abdelgawad Mohamed Eid
+15 225101392 231 Abdelhalim Mohamed Diab Eldeep
+16 225101393 232 Abd Elhamid Karam Abd Elhamid Alsayed
+17 225101394 233 Abdelrahman Ahmed Mohamed
+18 225101395 234 Abdelrahman Gamal Mawad Ismail
+19 225101396 235 Abdelrahman Helmy Abdelaziz Elsaid
+20 225101397 236 Abdelrahman Said Wageh
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+1 of 5
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L4 - 2026-01-12 - 09:30 AM to 10:30 AM
+21 225101398 237 Abdulrahman Sophe Shawky Mohammed Abdulsalam
+22 225101399 238 Abdelrahman Abdelhay Saad Ahmed
+23 225101400 239 Abdelrahman Mohamed Fathy Abdelmanem
+24 225101401 240 Abdelrahman Mohamed Mohamed
+25 225101402 241 Abdelrahman Mohamed Mostafa
+26 225101403 242 Abdelrahman Mahmoud Salah
+27 225101404 243 Abd Elrahman Mahmoud Eid
+28 225101405 244 Abdelrahman Nasser Ezz Elarab
+29 225101406 245 Abdelrahman Hany Gomaa Abdelaziz Ali
+30 225101408 246 Abdelfattah Mohamed El-Saeed Mohamed Mostafa
+31 225101409 247 Abdullah Ahmed Mohammed Elfadly
+32 225101410 248 Abdallah Gomaa Abdallah Awad
+33 225101411 249 Abdullah Hossam Abdullah Elshehawy
+34 225101412 250 Abdallah Zaher Abdelraaof
+35 225101413 251 Abdallah Saied Ali Elarga
+36 225101414 252 Abdullah Mahmoud Salah
+37 225101415 253 Abeer Yassen Saleh Azab
+38 225101416 254 Atyat Shehata Abdelsalam Obaid
+39 225101417 255 Ola Mohamed Gamel Rashed Hassan
+40 225101418 256 Alaa Mohiyeldeen Mohamed Elshikh
+41 225101419 257 Alaaeldin Mohamed Hassan
+42 225101420 258 Ali Saeed Ali Abdelwahab Mohamed
+43 225101421 259 Ali Sayed Rabi Noreldin
+44 225101422 260 Ali Mohamed Abdelsalam Ali
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+2 of 5
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L4 - 2026-01-12 - 09:30 AM to 10:30 AM
+45 225101423 261 Ali Nabil Mohamed
+46 225101424 262 Ali Shaban Ebrahim Anwr Ghazy
+47 225101425 263 Emad Fawzy Mohamed Maamoon
+48 225101426 264 Omar Ahmed Omar Hussein
+49 225101427 265 Omar Ahmed Mostafa Abd Elbaqy
+50 225101428 266 Omar Adel Abdelrehim Mohamed Dapor
+51 225101429 267 Omar Assem Khider Mohamed
+52 225101430 268 Omar Eid Soliman Mohamed
+53 225101431 269 Omar Mohamed Ahmed Abdel Hamid
+54 225101432 270 Omar Mohame Debrahem Ebrahem
+55 225101433 271 Omar Mohamed Hussein Ali
+56 225101434 272 Amr Ibrahim Abdelmotelb Mohamed
+57 225101435 273 Amr Raaft Elsaed Elnemr
+58 225101436 274 Amr Tarek Abd Elrauf Sarhan
+59 225101437 275 Amr Mohamed Abdelmonem Ismail
+60 225101438 276 Ghada Emad Hamdy Abdelmotlib
+61 225101439 277 Fares Ebrahim Saad Zaghloui Younes Komper
+62 225101440 278 Fares Esmail Ganm
+63 225101441 279 Fares Ayman Ahmed Morsy
+64 225101442 280 Fatima Alzahraa Hemdan Mohamed Hashem
+65 225101443 281 Fatima Rabei Zaher Ghaffar Youssf
+66 225101445 282 Ftama Mohammed Fathy Abd Elnaby Morsy
+67 225101446 283 Fatma Mahmoud Mahmoud
+68 225101447 284 Fathy Radwan Fathy Khalil
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+3 of 5
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L4 - 2026-01-12 - 09:30 AM to 10:30 AM
+69 225101448 285 Fardous Mohamed Saber Mohamed
+70 225101449 286 Fouad Sherif Fouad Ebrahim Ali
+71 225101450 287 Karem Attia Mubarak Mohamed
+72 225101451 288 Kamal Haitham Kamal
+73 225101452 289 Mazen Samy Mahmoud Amir
+74 225101453 290 Mazen Nagy Mahmoud Mohamed Khatab
+75 225101454 291 Mohamed Ahmed Refaat Bosery Haron
+76 225101455 292 Mohamed Ahmed Saad Hamed
+77 225101456 293 Mohamed Ahmed Saeid Sanior
+78 225101457 294 Mohamed Ahmed Ali Ahmed
+79 225101458 295 Mohamed Ahmed Mohamed Abelget Sleem
+80 225101459 296 Mohamed Aser Mostafa Mostafa
+81 225101460 297 Mohamed Ashraf Galal Zalalt
+82 225101461 298 Mohamed Ashraf Saeed Sayed Diab
+83 225101462 299 Mohamed Eldousky Elemam Eldosouky
+84 225101463 300 Mohamed Elsaeed Abdelfattah
+85 225101464 301 Mohamed Elsayed Mohamed Elsayed
+86 225101465 302 Mohamed Elmghawry Ahmed Ali
+87 225101466 303 Mohammed Tamer Rezk Elmezin
+88 225101467 304 Mohamed Tamer Mohamed Saleh
+89 225101468 305 Mohamed Gamal Abd Elgawad
+90 225101469 306 Mohammed Hamdi Saad Musa Daoud
+91 225101470 307 Mohamed Ramdan Akl
+92 225101471 308 Mohamed Saad Zaglool Mohamed Mosa Khenazy
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+4 of 5
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L4 - 2026-01-12 - 09:30 AM to 10:30 AM
+Examination Committee Stats & Observers
+Number of Students Attending Number of Absent Students
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+5 of 5
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Signature Statement Of Students Attending Exams
+2025/2026-Fall
+Course Title Microbiology (for Nursing) - (Online)
+Faculty Nursing Course Code BMS174
+Exam Building TUR Library Exam Facility L1a
+Exam Time 11:00 AM to 12:00 PM Exam Date 2026-01-12
+ID - Sit. Nr. Name Signature
+1 225101472 1 Mohamed Salama Shaban Abdo
+2 225101473 2 Mohamed Sobhe Ibrahim
+3 225101474 3 Mohamed Salah Eldin Ahmed
+4 225101475 4 Mohamed Atef Ramadan Taha
+5 225101476 5 Mohamed Atef Mostafa Metwaly
+6 225101477 6 Mohamed Essam Adly Naeem Alramkh
+7 225101478 7 Mohamed Atia Mohamed Khedr
+8 225101479 8 Mohamed Ali Atya Ebrahem Atya
+9 225101480 9 Mohamed Aliwa Mohamed Abdelal Ahmed
+10 225101481 10 Mohamed Emad Abdelgawad Abdallah
+11 225101482 11 Mohamed Amr Khalifa Ahmed
+12 225101483 12 Mohamed Farag Mohamed Ramadan
+13 225101484 13 Mohamed Fekri Abdelmonem Abdelghni
+14 225101485 14 Mohamed Fouad Mohamed Ahmed Eisa
+15 225101486 15 Mohamed Qassem Shawky Al Alwani
+16 225101487 16 Mohamed Mohamed Ashour Ahmed
+17 225101488 17 Mohamed Mahmoud Ismail Abd Elfadil
+18 225101489 18 Mohamed Mahmoud Hamdeen Mahmoyd Hassan
+19 225101490 19 Mohamed Mahmoud Fikri
+20 225101491 20 Mohamed Mahmoud Metwally Atwa Metwally
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+1 of 4
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L1a - 2026-01-12 - 11:00 AM to 12:00 PM
+21 225101492 21 Mohamed Mahmoud Nagy
+22 225101493 22 Mohamed Mostafa Abdelfataah
+23 225101494 23 Mohamed Mostafa Mohamed Mostafa
+24 225101495 24 Mohamed Mamdouh Ebrahim
+25 225101496 25 Mohammed Hany Fathy Mahmmod Farg Ali
+26 225101497 26 Mohamed Waleed Ahmed Fatouh
+27 225101498 27 Mohamed Walid Mohamed Elbiely
+28 225101499 28 Mahmoud Ibrahim Ibrahim Abdelwahab
+29 225101500 29 Mahmoud Ashraf Mahmoud
+30 225101501 30 Mahmoud Khalaf Mohammed Ragab Mohammed
+31 225101502 31 Mahmoud Zakery Eliwa
+32 225101503 32 Mahmoud Reda Abd Elwahed Elsawy
+33 225101504 33 Mahmoud Samir Mohamed Ghareb
+34 225101506 34 Mahmoud Ali Hamed Elkadeem
+35 225101507 35 Mahmoud Emad Ramdan
+36 225101508 36 Mahmoud Mohamed Abdelnabi Mohamed
+37 225101509 37 Mahmoud Mostafa Ali Ahmed Mostafa
+38 225101511 38 Mahmoud Yousry Mohamed Ebrahim
+39 225101512 39 Modaser Ahmed Elsaied Saad
+40 225101513 40 Maram Ahmed Abd Elazeem Hassan
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+2 of 4
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L1a - 2026-01-12 - 11:00 AM to 12:00 PM
+41 225101514 41 Marwa Nohamed Mamdoh Ali Elgamal
+42 225101515 42 Mariam Ahmed Ebrahem Mahmmoud Ahmed Zarad
+43 225101516 43 Mariam Ahmed Rabi
+44 225101517 44 Mariam Osama Mahrous Ebrahim Hammad
+45 225101518 45 Marim Elsaied Mohamed Jamal Elden Shafie
+46 225101519 46 Mariam Elsayed Eid Elsayed
+47 225101520 47 Maryam Hossam Fawzy Ahmed Oweis
+48 225101521 48 Mariam Hassan Ismaiel Ibrahem Fawaz
+49 225101522 49 Mariam Saeed Mohamed Saeed Metwaly
+50 225101523 50 Mariam Alaa Shaban Nassar
+51 225101524 51 Mariam Magdy Mostafa Ahmady
+52 225101525 52 Mariam Mohamed Ahmed El Azab
+53 225101526 53 Mariam Mohamed Amer Abdallah
+54 225101527 54 Mariam Mohamed Mohamed
+55 225101528 55 Mariam Mohamed Mahmoud Ali
+56 225101529 56 Mariam Hany Shaker Abdelmoaty
+57 225101530 57 Mariam Haytham Sabty Abofaty
+58 225101531 58 Mostafa Ekramy Eizat Hassan Hanoon
+59 225101532 59 Mostafa Ayman Nabawy Mostafa
+60 225101533 60 Mostafa Adel Mostafa
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+3 of 4
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L1a - 2026-01-12 - 11:00 AM to 12:00 PM
+61 225101534 61 Mostafa Mahmoud Ali Khedr
+62 225101535 62 Mustafa Madhat Mustafa Abdelati
+63 225101536 63 Moustafa Mohamed Yasain Gad
+64 225101537 64 Moaz Ahmed Ragab
+65 225101538 65 Moaz Osama Abdelgelil
+66 225101539 66 Moataz Ramdan Ahmed Ali
+67 225101540 67 Moataz Mohamed Mohamed Hassan
+68 225101541 68 Malk Ahmed Abd Elaziz
+69 225101542 69 Malak Hamada Abdelstar
+70 225101543 70 Malak Samy Elsaed Mahmoud Metoali Hamad
+Examination Committee Stats & Observers
+Number of Students Attending Number of Absent Students
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+4 of 4
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Signature Statement Of Students Attending Exams
+2025/2026-Fall
+Course Title Microbiology (for Nursing) - (Online)
+Faculty Nursing Course Code BMS174
+Exam Building TUR Library Exam Facility L1b
+Exam Time 11:00 AM to 12:00 PM Exam Date 2026-01-12
+ID - Sit. Nr. Name Signature
+1 225101544 71 Malak Talat Elwkeil
+2 225101545 72 Malak Amr Saeel Mahmoud
+3 225101546 73 Malak Mohamed Comaa Abdelaziz
+4 225101547 74 Manal Mohamed Abdelsalam
+5 225101548 75 Mennat Allah Mohamed Abdel Sattar Ali
+6 225101549 76 Menna Allah Mohamed Mahmoud El-Qotb Masoud
+7 225101550 77 Menaa Ibrahim Mustafa Ali Daewish
+8 225101551 78 Menea Eldosouky Elemam Eldosouky Elnagar
+9 225101553 79 Menna Allah Rabea
+10 225101554 80 Mena Ala Mohamed Hamdiy Mohamed Ghanem
+11 225101555 81 Mena Alah Mohammed Fathi Alshinawy Radwan
+12 225101556 82 Menaa Allah Mostafa Atiya Ahmed Abo El Hassan
+13 225101557 83 Menna Ebrahem Elsaid Ebrahem Ahmed
+14 225101558 84 Menna Ebraheem Goda Ebraheem
+15 225101559 85 Menna Sameh Mohmoud Ibrahem
+16 225101560 86 Mena Ali Ramadan
+17 225101561 87 Mena Mohamed Mahmoud
+18 225101562 88 Mona Mahmoud Mostafa Mahmoud
+19 225101563 89 Moneira El-Sayed Fathy El-Sayed Saleh
+20 225101564 90 Maha Mohamed Mahmoud Bisher
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+1 of 2
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L1b - 2026-01-12 - 11:00 AM to 12:00 PM
+21 225101565 91 Maha Yousri Batiha
+22 225101566 92 Mahdy Ali Mahdy Barkat
+23 225101567 93 Mohanad Mohamed Abdelmordy
+24 225101568 94 Momen Hamed Fathe Ahmed Soliman
+25 225101569 95 Momena Saeed Mostafa Mostafa Shama
+26 225101570 96 Mai Ayman Abd Alhady
+27 225101571 97 Mayada Ek Shahat Fikry
+28 225101572 98 Myeriam Yasser Hassan
+29 225101573 99 Nadeen Elsayed Sapry Saed
+30 225101574 100 Nabil Shaban Zaid Fahim
+31 225101575 101 Nabila Tarek Mohamed Elsaid Mohamed
+32 225101576 102 Nabila Yousef Ali Mansour Galala
+33 225101577 103 Najah Mohamad Nasr Aldin Mohamad Saeed
+34 225101578 104 Nagwa Ibrahim Ibrahim
+35 225101579 105 Nada Reada Mohamed
+36 225101580 106 Nada Ahmed Mohamed
+37 225101581 107 Nada Ahmed Ismail Ahmed
+38 225101582 108 Nada Tamer Said Mohamed Elshishiny
+39 225101583 109 Nada Mamdouh Ramadan Abdalaziz
+40 225101584 110 Nada Ahmed Abd Elmonsef Abd Elkader Srour
+Examination Committee Stats & Observers
+Number of Students Attending Number of Absent Students
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+2 of 2
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Signature Statement Of Students Attending Exams
+2025/2026-Fall
+Course Title Microbiology (for Nursing) - (Online)
+Faculty Nursing Course Code BMS174
+Exam Building TUR Library Exam Facility L3
+Exam Time 11:00 AM to 12:00 PM Exam Date 2026-01-12
+ID - Sit. Nr. Name Signature
+1 225101585 163 Nada Ramdan Hamama Ebrahim
+2 225101586 164 Nasr Abdo Nasr
+3 225101587 165 Nagham Mohamed Safy Elbakry Elsayed
+4 225101588 166 Nour Aboelsoud Omran
+5 225101589 167 Nour Ahmed Abbas Ismail
+6 225101590 168 Nour Ahmed Abdelrazek Elsayedahmed
+7 225101591 169 Nour Alaa Ezzat Ibrahim El-Tabbakh
+8 225101592 170 Nour Mohamed Gamal
+9 225101593 171 Nora Ashraf Mohamed
+10 225101594 172 Norhan Ahmed Hassan
+11 225101595 173 Nourhan Ahmed Mohamed Mohamed
+12 225101596 174 Norhan Hossam Abdlftah Sdeek
+13 225101597 175 Nourhan Abdelqawi Mohammed Reyad
+14 225101598 176 Norhan Mohamed Abomoslem Metwally Ibrahim
+15 225101599 177 Hagar Asaad Abdelmotelb Mohamed Nada
+16 225101600 178 Hager Reda Abdelaty
+17 225101601 179 Hager Abd Elhaleem Ahmed
+18 225101602 180 Hager Abdo Elawady Mohamed
+19 225101603 181 Hager Lamlom Zaki Fathala
+20 225101604 182 Hager Mohamed Ghanem Elhosary
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+1 of 3
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L3 - 2026-01-12 - 11:00 AM to 12:00 PM
+21 225101605 183 Hager Mohamed Fathe
+22 225101606 184 Heba Mohamed Abdelrehem Elbatal
+23 225101607 185 Heba Waleed Mohamed Diab
+24 225101608 186 Hisham Farag Kamel Mohammed Abdelghany Khlifa
+25 225101609 187 Hana Ashraf Abd Elaziz
+26 225101610 188 Hana Amgad Nassem Elatawy
+27 225101611 189 Hana Yehya Ibrahim Mahmoud
+28 225101612 190 Hend Ebrahim Alsayed Abdalaziz
+29 225101613 191 Wael Salah Ibrahim Mustafa
+30 225101614 192 Waad Ibrahim Farouk
+31 225101615 193 Wafaa Ahmed Bdeer Msoud
+32 225101616 194 Wafaa Saad Abozeid Nasef
+33 225101617 195 Wafaa Kotb Abdelmonem Saad
+34 225101618 196 Yara Ibrahim Mohamed
+35 225101619 197 Yara Elsayed Elsaeed Mohamed
+36 225101620 198 Yara Mohamed Ahmed
+37 225101621 199 Yasser Hany Hassanin
+38 225101622 200 Yasmin Reda Fathy Mohamed
+39 225101623 201 Yasmeen Samir Elpriens
+40 225101624 202 Yasmin Abdelrahman Fathy Hassan El-Saragy
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+2 of 3
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L3 - 2026-01-12 - 11:00 AM to 12:00 PM
+41 225101625 203 Yasmen Abdelaziz Abdalsalam Abdelaziz
+42 225101626 204 Yasmeen Nashat Esmail Ali Brakat
+43 225101627 205 Youssef Elsayed Salah Mahmoud
+44 225101628 206 Youssef Ashraf Kamel Marey
+45 225101629 207 Youssef Reda Abdelmawgoud Ahmed Ibrahim
+46 225101630 208 Yousef Sobhy Ashour Saed
+47 225101631 209 Yousef Abdelmgeed Ahmed
+48 225101632 210 Yousef Magdy Ali
+49 225101633 211 Yousef Mohammed Said Ahmed Ibrahim Sallam
+50 225101636 212 Yousef Mahmoued Mohamed Okasha
+51 225101637 213 Youssef Mokhtar Farg
+52 225101638 214 Yousef Waleed Abd Elhady Ahmed
+53 225101639 215 Reem Yahya Abdelsalam
+54 225101640 216 Atef Ahmed Atef Ahmed Ebrahim
+Examination Committee Stats & Observers
+Number of Students Attending Number of Absent Students
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+3 of 3
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Signature Statement Of Students Attending Exams
+2025/2026-Fall
+Course Title Microbiology (for Nursing) - (Online)
+Faculty Nursing Course Code BMS174
+Exam Building TUR Library Exam Facility L4
+Exam Time 11:00 AM to 12:00 PM Exam Date 2026-01-12
+ID - Sit. Nr. Name Signature
+1 225101641 217 Shahd Ebrahim Abdrabo Abdelaziz
+2 225101642 218 Yousef Hassan Ali Hassan Salem
+3 225101643 219 Sama Gomaa Mohamed Ibrahim
+4 225101644 220 Moaz Mohamed Yosre Mohamed Elnagar
+5 225101645 221 Bakr Mohamed Bakr Abd Elwarth
+6 225101646 222 Ahmed Mohamed Kamel Mahmoud
+7 225101647 223 Shawky Ahmed Shawky
+8 225101648 224 Rewaa Raed Fathy
+9 225101649 225 Rania Elsayed Samir Elboraie
+10 225101650 226 Mohamed Atia Fatahlah Atia
+11 225101651 227 Mostafa Ali Abdalaty Elsayed
+12 225101652 228 Mariam Khamis Mohamed Mostafa
+13 225101653 229 Abd Elrahman Samy Fahmy
+14 225101654 230 Mohamed Mustafa Mohamed Abd Elfatah
+15 225101655 231 Helal Mohamed Helal Abd Elaziz
+16 225101656 232 Allya Hosame Adel Abd Elghany Hassan
+17 225101657 233 Eman Abdellah Abdelghany Khaireldin
+18 225101658 234 Mahmoud Adel Kandel
+19 225101659 235 Aya Hassan Ramadan Abo Regal
+20 225101660 236 Shaza Mohamed Salah Elshnawy
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+1 of 3
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L4 - 2026-01-12 - 11:00 AM to 12:00 PM
+21 225101661 237 Aya Hany Abd Al Fatah
+22 225101662 238 Khaled Mohamed Elsayed Eltamry
+23 225101663 239 Bashaher Abdullah Aljohani
+24 225101664 240 Talal Mohamed Hammed Alshammari
+25 225101665 241 Halah Faisal Mohammed Abdalgader
+26 225101666 242 Malak Ahmed Ezzat Mohamed Shehata
+27 225101667 243 Marim Amin Elsayed Attia Salim
+28 225101668 244 Mohamed Sobhy Mohamed Abd Elfatah Ayad
+29 225101669 245 Asmaa Mohamed Saad Elsherbeny Elrefaae
+30 225101670 246 Donia Wael Salah Abd Elnaby Mohamed
+31 225101671 247 Menna Mohamed Ahmed Mohamed
+32 225101673 248 Youssef Hamam Ezz Eldin Ahmed
+33 225101674 249 Ayda Essam Abdelrahman Mohamed Elsharawy
+34 225101675 250 Shorouk Ramadan Genaidy Zaki Mohamed
+35 225101677 251 Adham Emad Mohamed Eid
+36 225101678 252 Asmaa Reda Mahmoud Mohammed Alhawary
+37 225101679 253 Mahmoud Yasser Mohamed Ghazy Fouda
+38 225101680 254 Alaa Alaa Elsayed Abdelrehim
+39 225101681 255 Mostafa Ebrahim Mostafa Ahmed Ebrahim
+40 225101682 256 Zeyad Hassan Mohammed
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+2 of 3
+Ministry of Higher Education
+King Salman International University
+Registration & Examinations Department
+Nursing - BMS174 - L4 - 2026-01-12 - 11:00 AM to 12:00 PM
+41 225101683 257 Abdullah Faisal H Samman
+42 225101684 258 Turki Ali S Almarwani
+43 225101685 259 Yasir Fahad O Aljohani
+44 225101686 260 Retaj Ahmed M Aljohani
+45 225101687 261 Mohamed Gamal Megahed
+46 225101688 262 Mohamed Maged Subhy Mohamed
+47 225101689 263 Fatma Amad Slama
+48 225101690 264 Dina Gaber Mohamed Gaber
+49 225101691 265 Shahd Hamed Elhoseny
+50 225101692 266 Mohamed Ebrahim Mohamed Elmagrabe Nasef
+51 225101693 267 Fahmy Emad Fahmy Mustafa
+52 225101694 268 Hend Hany Abd Hamid Ghazy
+53 225101695 269 Sara Emad Hamdy Seliman Seliman
+54 225101696 270 Mahmoud Aaboelhasan Elshazly
+55 225101697 271 Sobhy Hassan Sobhy Hassan Youssef
+56 225101698 272 Abdelrhman Sabry Abselhalim Ebrahim
+57 225101811 273 Mohamed Abd Elbaset Atya
+58 225101839 274 Mona Mohammed Abd Elraof Mohammed Zedain
+Examination Committee Stats & Observers
+Number of Students Attending Number of Absent Students
+© Copyright 2025. All rights reserved for King Salman International University
+University Information Center
+3 of 3
+    </script>
+
+    <script>
+        // --- Data Parsing Logic ---
+        const rawData = document.getElementById('raw-data').textContent;
+        const students = [];
+
+        // Split data by "Signature Statement Of Students Attending Exams" to get sections
+        const sections = rawData.split(/Signature Statement Of Students Attending Exams/);
+
+        sections.forEach(section => {
+            // Extract Facility
+            const facilityMatch = section.match(/Exam Facility ([\w\d]+)/);
+            const facility = facilityMatch ? facilityMatch[1] : null;
+
+            // Extract Time
+            const timeMatch = section.match(/Exam Time ([\d:\sAPM]+) to ([\d:\sAPM]+)/);
+            const timeStart = timeMatch ? timeMatch[1].trim() : null;
+            const timeEnd = timeMatch ? timeMatch[2].trim() : null;
+
+            if (facility && timeStart && timeEnd) {
+                // Split lines
+                const lines = section.split('\n');
+                lines.forEach(line => {
+                    // Regex pattern: Starts with digit, ID, digit, Name
+                    // Example: 1 224101069 1 Mohamed Gomaa...
+                    const regex = /^\d+\s+(\d+)\s+\d+\s+(.+)$/;
+                    const match = line.match(regex);
+
+                    if (match) {
+                        const id = match[1];
+                        const name = match[2].trim();
+
+                        // Avoid duplicates if any (though unlikely in this structure)
+                        if (!students.find(s => s.id === id && s.facility === facility)) {
+                            students.push({
+                                id: id,
+                                name: name,
+                                facility: facility,
+                                timeStart: timeStart,
+                                timeEnd: timeEnd
+                            });
+                        }
+                    }
+                });
+            }
+        });
+
+        // --- DOM Elements ---
+        const searchInput = document.getElementById('searchInput');
+        const resultArea = document.getElementById('resultArea');
+        const totalCountContainer = document.getElementById('totalCountContainer');
+        const totalCountSpan = document.getElementById('totalCount');
+        const legendArea = document.getElementById('legendArea');
+
+        // --- Init ---
+        // Set Total Count
+        totalCountSpan.textContent = students.length;
+
+        // --- Event Listener ---
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim();
+
+            if (query === "") {
+                // Reset view
+                resultArea.style.display = 'none';
+                resultArea.innerHTML = '';
+                totalCountContainer.style.display = 'block';
+                legendArea.style.display = 'none';
+                return;
+            }
+
+            // Hide total count
+            totalCountContainer.style.display = 'none';
+
+            // Search Logic (Exact ID OR Exact Name)
+            // Case insensitive for name check
+            const foundStudent = students.find(s => 
+                s.id === query || s.name.toLowerCase() === query.toLowerCase()
+            );
+
+            displayResult(foundStudent);
+        });
+
+        // --- Functions ---
+
+        function calculateDuration(start, end) {
+            // Simple parse assuming fixed format HH:MM AM/PM
+            const parseTime = (timeStr) => {
+                const [time, modifier] = timeStr.split(' ');
+                let [hours, minutes] = time.split(':').map(Number);
+                if (modifier === 'PM' && hours !== 12) hours += 12;
+                if (modifier === 'AM' && hours === 12) hours = 0;
+                return hours * 60 + minutes;
+            };
+
+            const startMin = parseTime(start);
+            const endMin = parseTime(end);
+            const diff = endMin - startMin;
+
+            const hours = Math.floor(diff / 60);
+            const minutes = diff % 60;
+
+            if (hours > 0) {
+                return `${hours} ساعة ${minutes > 0 ? `و ${minutes} دقيقة` : ''}`;
+            }
+            return `${minutes} دقيقة`;
+        }
+
+        function displayResult(student) {
+            // Clear previous results
+            resultArea.innerHTML = '';
+
+            if (!student) {
+                resultArea.style.display = 'block';
+                resultArea.innerHTML = `
+                    <div class="info-box" style="border-left-color: #ff4444; justify-content: center;">
+                        <div class="info-value" style="color: #333; font-weight: bold;">لم يتم العثور على طالب بهذه البيانات</div>
+                    </div>
+                `;
+                legendArea.style.display = 'none';
+                return;
+            }
+
+            // Calculate Duration
+            const duration = calculateDuration(student.timeStart, student.timeEnd);
+
+            // Build Result HTML
+            const html = `
+                <div class="result-card">
+                    <div class="info-box">
+                        <span class="info-label">الاسم (Name)</span>
+                        <span class="info-value">${student.name}</span>
+                    </div>
+                    <div class="info-box">
+                        <span class="info-label">رقم الجلوس (ID)</span>
+                        <span class="info-value id-val">${student.id}</span>
+                    </div>
+                    <div class="info-box">
+                        <span class="info-label">القاعة (Facility)</span>
+                        <span class="info-value">${student.facility}</span>
+                    </div>
+                    <div class="info-box">
+                        <span class="info-label">وقت البداية (Start Time)</span>
+                        <span class="info-value">${student.timeStart}</span>
+                    </div>
+                    <div class="info-box">
+                        <span class="info-label">وقت النهاية (End Time)</span>
+                        <span class="info-value">${student.timeEnd}</span>
+                    </div>
+                    <div class="info-box">
+                        <span class="info-label">مدة الامتحان (Duration)</span>
+                        <span class="info-value">${duration}</span>
+                    </div>
+                </div>
+            `;
+
+            resultArea.innerHTML = html;
+            resultArea.style.display = 'block';
+            
+            // Show Legend
+            legendArea.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
